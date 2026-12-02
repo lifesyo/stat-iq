@@ -1,4 +1,4 @@
-const CACHE_NAME = 'statiq-v15';
+const CACHE_NAME = 'statiq-v16';
 const PRECACHE = [
   './',
   './index.html'

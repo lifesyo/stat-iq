@@ -124,6 +124,8 @@ input,select{font-family:inherit;outline:none;-webkit-user-select:text;user-sele
 .cw-hdr{display:flex;align-items:center;justify-content:space-between;padding:1px 6px;flex-shrink:0;height:18px}
 .cl{font-family:var(--fd);font-size:9px;font-weight:700;letter-spacing:1.5px;padding:1px 6px;border-radius:3px}
 .cl.ml{color:var(--my);background:rgba(0,201,120,.12)}.cl.ol{color:var(--opp);background:rgba(240,112,64,.12)}
+.cw-btns{display:flex;gap:4px;align-items:center}
+.cl-allq{font-size:10px;font-family:var(--fd);letter-spacing:.5px;padding:2px 6px}.cl-allq.on{background:var(--accbg);color:var(--acc);border-color:var(--acc)}
 .cl-rot{padding:2px 7px;border-radius:4px;font-size:13px;font-weight:700;background:rgba(255,255,255,.08);color:var(--t3);border:1px solid rgba(255,255,255,.1);cursor:pointer;line-height:1;transition:var(--tr)}.cl-rot:hover{background:rgba(255,255,255,.18);color:var(--t1)}
 .cw canvas{flex:1;display:block;min-height:0}
 .spop{position:fixed;display:none;background:var(--bg2);border:1px solid var(--brd);border-radius:10px;padding:8px;box-shadow:var(--sh);z-index:50;gap:6px}.spop.on{display:flex}
@@ -423,8 +425,8 @@ input,select{font-family:inherit;outline:none;-webkit-user-select:text;user-sele
     <div class="pcol left" id="my-pcol"></div>
     <div class="scol ls" id="my-scol"></div>
     <div class="ccol">
-      <div class="cw" id="cw-my"><div class="cw-hdr"><div class="cl ml" id="cl-my">MY</div><button class="cl-rot" onclick="rotateCourt('my')">⟳</button></div><canvas id="cv-my"></canvas></div>
-      <div class="cw" id="cw-opp"><div class="cw-hdr"><div class="cl ol" id="cl-opp">OPP</div><button class="cl-rot" onclick="rotateCourt('opp')">⟳</button></div><canvas id="cv-opp"></canvas></div>
+      <div class="cw" id="cw-my"><div class="cw-hdr"><div class="cl ml" id="cl-my">MY</div><div class="cw-btns"><button class="cl-rot cl-allq" onclick="toggleCourtAllQ()" title="全クォーターのシュートを表示">全Q</button><button class="cl-rot" onclick="rotateCourt('my')">⟳</button></div></div><canvas id="cv-my"></canvas></div>
+      <div class="cw" id="cw-opp"><div class="cw-hdr"><div class="cl ol" id="cl-opp">OPP</div><div class="cw-btns"><button class="cl-rot cl-allq" onclick="toggleCourtAllQ()" title="全クォーターのシュートを表示">全Q</button><button class="cl-rot" onclick="rotateCourt('opp')">⟳</button></div></div><canvas id="cv-opp"></canvas></div>
     </div>
     <div class="scol rs" id="opp-scol"></div>
     <div class="pcol right" id="opp-pcol"></div>
@@ -1010,13 +1012,17 @@ function drawCourt(side){
   ctx.setLineDash([]);
 
   // Shot markers
-  if(G) G.events.filter(e=>e.type==='SHOT'&&e.side===side).forEach(e=>{
+  // クォーターごとに新しいチャート（今のクォーターのシュートだけ表示。「全Q」で全試合分）
+  if(G) G.events.filter(e=>e.type==='SHOT'&&e.side===side&&(courtAllQ||(e.q||0)===G.cq)).forEach(e=>{
     const sx=TX(e.x),sy=TY(e.y);
     if(e.made){ctx.beginPath();ctx.arc(sx,sy,4,0,Math.PI*2);ctx.fillStyle='rgba(0,230,138,.85)';ctx.fill();ctx.strokeStyle='#00e68a';ctx.lineWidth=.8;ctx.stroke()}
     else{ctx.strokeStyle='rgba(255,68,102,.85)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(sx-3,sy-3);ctx.lineTo(sx+3,sy+3);ctx.moveTo(sx+3,sy-3);ctx.lineTo(sx-3,sy+3);ctx.stroke()}
   });
-  document.getElementById('cl-'+side).textContent=side==='my'?(myTeam.name||'MY TEAM'):(G?G.opponent:'OPP');
+  document.getElementById('cl-'+side).textContent=(side==='my'?(myTeam.name||'MY TEAM'):(G?G.opponent:'OPP'))+(G?' · '+(courtAllQ?'全Q':qLabel(G.cq)):'');
 }
+var courtAllQ=false;
+function qLabel(q){return 'Q'+(q+1)}
+function toggleCourtAllQ(){courtAllQ=!courtAllQ;document.querySelectorAll('.cl-allq').forEach(function(b){b.classList.toggle('on',courtAllQ)});drawCourt('my');drawCourt('opp')}
 
 // Zone heatmap court (Draw IQ style wood floor + zone FG% overlay)
 const ZONES=['PBL','PBR','PTL','PTR','MBL','MBR','MT','MTL','MTR','3CL','3CR','3T','3WL','3WR'];
@@ -1583,8 +1589,8 @@ function bulkMoveSelected(){
   toggleLogSelect();
 }
 
-function prevQ(){if(!G||G.cq<=0)return;G.cq--;save();updateQUI()}
-function nextQ(){if(!G||G.cq>=G.quarters-1)return;G.cq++;save();updateQUI()}
+function prevQ(){if(!G||G.cq<=0)return;G.cq--;save();updateQUI();drawCourt('my');drawCourt('opp')}
+function nextQ(){if(!G||G.cq>=G.quarters-1)return;G.cq++;save();updateQUI();drawCourt('my');drawCourt('opp')}
 function rotateCourt(side){courtRotation[side]=(courtRotation[side]+90)%360;drawCourt(side)}
 function updateQUI(){if(!G)return;const l='Q'+(G.cq+1);document.getElementById('sb-qn').textContent=l;document.getElementById('tb-q').textContent=l}
 
@@ -3470,7 +3476,7 @@ onAuthStateChanged(auth,async user=>{
 
 <script>
 // App version — change this to force cache refresh
-var APP_VERSION='2026113001';
+var APP_VERSION='2026120201';
 if('serviceWorker' in navigator){
   // Check version change first
   var lastVer=localStorage.getItem('siq_ver');
